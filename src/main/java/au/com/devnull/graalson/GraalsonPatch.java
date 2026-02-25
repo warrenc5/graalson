@@ -1,5 +1,11 @@
 package au.com.devnull.graalson;
 
+import static jakarta.json.JsonValue.ValueType.ARRAY;
+import static jakarta.json.JsonValue.ValueType.NUMBER;
+import static jakarta.json.JsonValue.ValueType.OBJECT;
+import static jakarta.json.JsonValue.ValueType.STRING;
+import static java.util.stream.Collectors.toList;
+
 import jakarta.json.Json;
 import jakarta.json.JsonArray;
 import jakarta.json.JsonNumber;
@@ -8,14 +14,9 @@ import jakarta.json.JsonPatch;
 import jakarta.json.JsonString;
 import jakarta.json.JsonStructure;
 import jakarta.json.JsonValue;
-import static jakarta.json.JsonValue.ValueType.ARRAY;
-import static jakarta.json.JsonValue.ValueType.NUMBER;
-import static jakarta.json.JsonValue.ValueType.OBJECT;
-import static jakarta.json.JsonValue.ValueType.STRING;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import static java.util.stream.Collectors.toList;
 
 public class GraalsonPatch implements JsonPatch {
 
@@ -103,27 +104,23 @@ public class GraalsonPatch implements JsonPatch {
 
         JsonObject toJsonObject() {
             if (value != null) {
-                return Json.createObjectBuilder(Map.<String, Object>of(
-                        "op", op.toString().toLowerCase(),
-                        "path", pointer.path,
-                        "value", value
-                )).build();
+                return Json.createObjectBuilder(
+                    Map.<String, Object>of("op", op.toString().toLowerCase(), "path", pointer.path, "value", value)
+                ).build();
             } else {
-                return Json.createObjectBuilder(Map.<String, Object>of(
-                        "op", op.toString().toLowerCase(),
-                        "path", pointer.path
-                )).build();
+                return Json.createObjectBuilder(
+                    Map.<String, Object>of("op", op.toString().toLowerCase(), "path", pointer.path)
+                ).build();
             }
         }
     }
 
     static JsonPatch createDiff(JsonStructure source, JsonStructure target) {
-        List<Step> steps = diff(source, target, "/", new ArrayList<Step>());
+        List<Step> steps = diff(source, target, "", new ArrayList<Step>());
         return new GraalsonPatch(steps);
     }
 
     public static List<Step> diff(JsonValue v1, JsonValue v2, String path, List<Step> steps) {
-
         if (v1 == null && v2 == null) {
         } else if (v1 == null && v2 != null) {
             steps.add(new Step(Operation.ADD, path, v2));
@@ -133,7 +130,7 @@ public class GraalsonPatch implements JsonPatch {
             return steps;
         }
 
-        if (v1.getValueType() != v2.getValueType()){
+        if (v1.getValueType() != v2.getValueType()) {
             steps.add(new Step(Operation.REPLACE, path, v2));
             return steps;
         }
@@ -153,7 +150,14 @@ public class GraalsonPatch implements JsonPatch {
                     if (!o1.containsKey(k)) {
                         steps.add(new Step(Operation.ADD, currentPath, o2.get(k)));
                     } else {
-                        diff(o1.get(k), o2.get(k), currentPath, steps);
+                        // Compute sub-diff; if it produces multiple steps for
+                        // an object or array value, collapse to a single REPLACE
+                        List<Step> subSteps = diff(o1.get(k), o2.get(k), currentPath, new ArrayList<>());
+                        if (subSteps.size() > 1) {
+                            steps.add(new Step(Operation.REPLACE, currentPath, o2.get(k)));
+                        } else {
+                            steps.addAll(subSteps);
+                        }
                     }
                 }
                 break;
@@ -164,10 +168,16 @@ public class GraalsonPatch implements JsonPatch {
                 int minSize = Math.min(a1.size(), a2.size());
                 for (int i = 0; i < minSize; i++) {
                     String currentPath = path + "/" + i;
-                    diff(a1.get(i), a2.get(i), currentPath, steps);
+                    // Same collapse logic for array elements
+                    List<Step> subSteps = diff(a1.get(i), a2.get(i), currentPath, new ArrayList<>());
+                    if (subSteps.size() > 1) {
+                        steps.add(new Step(Operation.REPLACE, currentPath, a2.get(i)));
+                    } else {
+                        steps.addAll(subSteps);
+                    }
                 }
                 if (a1.size() > a2.size()) {
-                    for (int i = a2.size(); i < a1.size(); i++) {
+                    for (int i = a1.size() - 1; i >= a2.size(); i--) {
                         String currentPath = path + "/" + i;
                         steps.add(new Step(Operation.REMOVE, currentPath));
                     }

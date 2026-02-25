@@ -3,6 +3,7 @@ package au.com.devnull.graalson;
 import static au.com.devnull.graalson.GraalsonProvider.buildConfig;
 import static au.com.devnull.graalson.GraalsonProvider.getPolyglotContext;
 import static au.com.devnull.graalson.GraalsonStructure.valueFor;
+
 import jakarta.json.JsonArray;
 import jakarta.json.JsonNumber;
 import jakarta.json.JsonObject;
@@ -23,12 +24,15 @@ import org.graalvm.polyglot.Value;
  *
  * @author wozza
  */
-public abstract sealed class GraalsonValue implements JsonValue permits
+public abstract sealed class GraalsonValue
+    implements JsonValue
+    permits
         GraalsonBoolean,
         GraalsonNull,
         GraalsonNumber,
         GraalsonString,
-        GraalsonStructure {
+        GraalsonStructure
+{
 
     protected Value value;
 
@@ -42,20 +46,15 @@ public abstract sealed class GraalsonValue implements JsonValue permits
     }
 
     public static GraalsonValue from(JsonValue value) {
-
         if (value instanceof GraalsonValue g) {
             return g;
         }
 
         switch (value) {
-            case JsonArray v ->
-                new GraalsonArray(v);
-            case JsonNumber v ->
-                GraalsonNumber.from(v);
-            case JsonObject v ->
-                new GraalsonObject(v);
-            case JsonString v ->
-                new GraalsonString(v.getString());
+            case JsonArray v -> new GraalsonArray(v);
+            case JsonNumber v -> GraalsonNumber.from(v);
+            case JsonObject v -> new GraalsonObject(v);
+            case JsonString v -> new GraalsonString(v.getString());
             default -> {
                 switch (value.getValueType()) {
                     case NULL:
@@ -67,7 +66,9 @@ public abstract sealed class GraalsonValue implements JsonValue permits
                 }
             }
         }
-        throw new IllegalArgumentException(value.getClass() + " reported " + value.getValueType());
+        throw new IllegalArgumentException(
+            value.getClass() + " reported " + value.getValueType()
+        );
     }
 
     public static Value deepClonePolyglotValue(Value v) {
@@ -84,7 +85,10 @@ public abstract sealed class GraalsonValue implements JsonValue permits
             Value arr = ctx.eval("js", "[]");
             long len = v.getArraySize();
             for (long i = 0; i < len; i++) {
-                arr.setArrayElement(i, deepClonePolyglotValue(v.getArrayElement(i)));
+                arr.setArrayElement(
+                    i,
+                    deepClonePolyglotValue(v.getArrayElement(i))
+                );
             }
             return arr;
         } else if (v.hasMembers()) {
@@ -114,14 +118,19 @@ public abstract sealed class GraalsonValue implements JsonValue permits
             }
         }
 
-        throw new IllegalArgumentException(o == null ? "null" : (o.getClass() + " " + o.toString()));
+        throw new IllegalArgumentException(
+            o == null ? "null" : (o.getClass() + " " + o.toString())
+        );
     }
 
     static GraalsonValue toJsonValue(Value o) {
         if (o == null) {
             return new GraalsonNull();
         }
-        if (o.isHostObject() && (o.asHostObject() instanceof GraalsonStructure v)) {
+        if (
+            o.isHostObject() &&
+            (o.asHostObject() instanceof GraalsonStructure v)
+        ) {
             return v;
         }
         if (o.hasArrayElements()) {
@@ -138,7 +147,9 @@ public abstract sealed class GraalsonValue implements JsonValue permits
             return new GraalsonNull();
         }
 
-        throw new IllegalArgumentException(o == null ? "null" : (o.getClass() + " " + o.toString()));
+        throw new IllegalArgumentException(
+            o == null ? "null" : (o.getClass() + " " + o.toString())
+        );
     }
 
     public static Value toValue(JsonValue value) {
@@ -160,25 +171,19 @@ public abstract sealed class GraalsonValue implements JsonValue permits
              * g.getGraalsonValue(); case GraalsonBoolean g ->
              * g.getGraalsonValue(); *
              */
-            case Map map ->
-                new GraalsonObject(map).getGraalsonValue();
-            case Set set ->
-                new GraalsonArray(set).getGraalsonValue();
-            case List list ->
-                new GraalsonArray(list).getGraalsonValue();
-            case String s ->
-                new GraalsonString(s).getGraalsonValue();
-            case Number n ->
-                new GraalsonNumber(n).getGraalsonValue();
-            case Boolean b ->
-                new GraalsonBoolean(b).getGraalsonValue();
-            default ->
-                throw new IllegalArgumentException(o == null ? "null" : (o.getClass() + " " + o.toString()));
+            case Map map -> new GraalsonObject(map).getGraalsonValue();
+            case Set set -> new GraalsonArray(set).getGraalsonValue();
+            case List list -> new GraalsonArray(list).getGraalsonValue();
+            case String s -> new GraalsonString(s).getGraalsonValue();
+            case Number n -> new GraalsonNumber(n).getGraalsonValue();
+            case Boolean b -> new GraalsonBoolean(b).getGraalsonValue();
+            default -> throw new IllegalArgumentException(
+                o == null ? "null" : (o.getClass() + " " + o.toString())
+            );
         };
     }
 
     static <T extends JsonValue> T toJsonValue(Value o, Class<T> jClass) {
-
         if (jClass.equals(JsonObject.class)) {
             return (T) new GraalsonObject(o);
         } else if (jClass.equals(JsonArray.class)) {
@@ -188,11 +193,12 @@ public abstract sealed class GraalsonValue implements JsonValue permits
         } else if (jClass.equals(JsonString.class)) {
             return (T) new GraalsonString(o);
         }
-        throw new IllegalArgumentException(o == null ? "null" : (o.getClass() + " " + o.toString()));
+        throw new IllegalArgumentException(
+            o == null ? "null" : (o.getClass() + " " + o.toString())
+        );
     }
 
     public static Object toJava(JsonValue value) {
-
         switch (value.getValueType()) {
             case NUMBER:
                 return ((JsonNumber) value).intValue();
@@ -212,14 +218,25 @@ public abstract sealed class GraalsonValue implements JsonValue permits
     }
 
     static Value jsonParse(String value) {
-        return GraalsonProvider.getPolyglotContext().eval("js", "value= " + value);
+        GraalsonProvider.getPolyglotContext()
+            .getBindings("js")
+            .putMember("__json_input__", value);
+        return GraalsonProvider.getPolyglotContext().eval(
+            "js",
+            "value= JSON.parse(__json_input__)"
+        );
     }
 
     static String jsonStringify(Value context) {
         getPolyglotContext().getBindings("js").putMember("mine", context);
-        String script = MessageFormat.format("result = JSON.stringify(mine,{0},{1})", (Object[]) buildConfig());
+        String script = MessageFormat.format(
+            "result = JSON.stringify(mine,{0},{1})",
+            (Object[]) buildConfig()
+        );
         getPolyglotContext().eval("js", script);
-        Value result = getPolyglotContext().getBindings("js").getMember("result");
+        Value result = getPolyglotContext()
+            .getBindings("js")
+            .getMember("result");
         return result.toString();
     }
 
@@ -227,10 +244,12 @@ public abstract sealed class GraalsonValue implements JsonValue permits
         return jsonStringify(entrySet, Collections.EMPTY_MAP);
     }
 
-    static String jsonStringify(Set<Entry<String, Object>> entrySet, Map<String, Object> config) {
+    static String jsonStringify(
+        Set<Entry<String, Object>> entrySet,
+        Map<String, Object> config
+    ) {
         Value map = valueFor(Map.class);
         entrySet.forEach(e -> map.putMember(e.getKey(), e.getValue()));
         return jsonStringify(map);
     }
-
 }

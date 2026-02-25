@@ -1,30 +1,32 @@
 package au.com.devnull.graalson;
 
-import static au.com.devnull.graalson.GraalsonStructure.copyInto;
 import static au.com.devnull.graalson.GraalsonStructure.OBJECT_CLASS;
+import static au.com.devnull.graalson.GraalsonStructure.copyInto;
 import static au.com.devnull.graalson.GraalsonStructure.valueFor;
 import static au.com.devnull.graalson.GraalsonValue.deepClonePolyglotValue;
 import static au.com.devnull.graalson.GraalsonValue.toJsonValue;
-import jakarta.json.JsonArray;
-import jakarta.json.JsonNumber;
-import jakarta.json.JsonObject;
+import static au.com.devnull.graalson.GraalsonValue.toValue;
 import static jakarta.json.JsonPatch.Operation.ADD;
 import static jakarta.json.JsonPatch.Operation.COPY;
 import static jakarta.json.JsonPatch.Operation.MOVE;
 import static jakarta.json.JsonPatch.Operation.REMOVE;
 import static jakarta.json.JsonPatch.Operation.REPLACE;
 import static jakarta.json.JsonPatch.Operation.TEST;
+import static java.util.stream.Collectors.toList;
+
+import jakarta.json.JsonArray;
+import jakarta.json.JsonNumber;
+import jakarta.json.JsonObject;
 import jakarta.json.JsonString;
 import jakarta.json.JsonStructure;
 import jakarta.json.JsonValue;
+import java.util.AbstractMap;
 import java.util.Collection;
 import java.util.Map;
-import java.util.Set;
-import static java.util.stream.Collectors.toList;
-import org.graalvm.polyglot.Value;
 import java.util.Map.Entry;
-import java.util.AbstractMap;
+import java.util.Set;
 import java.util.stream.Collectors;
+import org.graalvm.polyglot.Value;
 
 /**
  * Provides a JsonObject backed by a Map all Map operations
@@ -120,18 +122,13 @@ public final class GraalsonObject extends GraalsonStructure implements JsonObjec
     public <T extends JsonStructure> T execute(GraalsonPatch.Step step) {
         switch (step.op) {
             case ADD:
-
-                this.asJsonObject().put(
-                        step.pointer.lastPathComponent(), step.value);
+                this.asJsonObject().put(step.pointer.lastPathComponent(), step.value);
                 break;
-
             case REMOVE:
-
                 this.asJsonObject().remove(step.pointer.lastPathComponent());
                 break;
             case REPLACE:
-                this.asJsonObject().put(
-                        step.pointer.lastPathComponent(), step.value);
+                this.asJsonObject().put(step.pointer.lastPathComponent(), step.value);
                 break;
             case COPY:
                 break;
@@ -146,9 +143,16 @@ public final class GraalsonObject extends GraalsonStructure implements JsonObjec
 
     @Override
     public JsonValue put(String key, JsonValue j) {
-        //Value oldMember = this.value.getMember(key);
-        value.putMember(key, toJava(j));
-        return null; //toJsonValue(oldMember);
+        switch (j.getValueType()) {
+            case OBJECT:
+            case ARRAY:
+                value.putMember(key, toValue(j));
+                break;
+            default:
+                value.putMember(key, toJava(j));
+                break;
+        }
+        return null;
     }
 
     @Override
@@ -205,13 +209,18 @@ public final class GraalsonObject extends GraalsonStructure implements JsonObjec
 
     @Override
     public Collection<JsonValue> values() {
-        return value.getMemberKeys().stream().map(k -> toJsonValue(value.getMember(k))).collect(toList());
+        return value
+            .getMemberKeys()
+            .stream()
+            .map(k -> toJsonValue(value.getMember(k)))
+            .collect(toList());
     }
 
     public Set<Entry<String, JsonValue>> entrySet() {
-        return value.getMemberKeys().stream()
-                .map(k -> new AbstractMap.SimpleEntry<String, JsonValue>(k, toJsonValue(value.getMember(k))))
-                .collect(Collectors.toSet());
+        return value
+            .getMemberKeys()
+            .stream()
+            .map(k -> new AbstractMap.SimpleEntry<String, JsonValue>(k, toJsonValue(value.getMember(k))))
+            .collect(Collectors.toSet());
     }
-
 }

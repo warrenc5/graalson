@@ -1,38 +1,42 @@
 package au.com.devnull.graalson;
 
-import static au.com.devnull.graalson.GraalsonValue.toJsonValue;
-import static au.com.devnull.graalson.GraalsonStructure.valueFor;
 import static au.com.devnull.graalson.GraalsonStructure.ARRAY_CLASS;
-import jakarta.json.JsonArray;
-import jakarta.json.JsonNumber;
-import jakarta.json.JsonObject;
+import static au.com.devnull.graalson.GraalsonStructure.valueFor;
+import static au.com.devnull.graalson.GraalsonValue.toJsonValue;
 import static jakarta.json.JsonPatch.Operation.ADD;
 import static jakarta.json.JsonPatch.Operation.COPY;
 import static jakarta.json.JsonPatch.Operation.MOVE;
 import static jakarta.json.JsonPatch.Operation.REMOVE;
 import static jakarta.json.JsonPatch.Operation.REPLACE;
 import static jakarta.json.JsonPatch.Operation.TEST;
+
+import jakarta.json.JsonArray;
+import jakarta.json.JsonNumber;
+import jakarta.json.JsonObject;
 import jakarta.json.JsonString;
 import jakarta.json.JsonStructure;
 import jakarta.json.JsonValue;
+import java.lang.reflect.Array;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.ListIterator;
+import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.Spliterators;
 import java.util.stream.StreamSupport;
 import org.graalvm.polyglot.Value;
-import java.util.NoSuchElementException;
-import java.util.ArrayList;
-import java.lang.reflect.Array;
-import java.util.Collections;
 
 /**
  *
  * @author wozza
  */
-public final class GraalsonArray extends GraalsonStructure implements JsonArray {
+public final class GraalsonArray
+    extends GraalsonStructure
+    implements JsonArray
+{
 
     public GraalsonArray(Set o) {
         this(valueFor(ARRAY_CLASS));
@@ -97,7 +101,12 @@ public final class GraalsonArray extends GraalsonStructure implements JsonArray 
             if (clazz.isInstance(val)) {
                 result.add(clazz.cast(val));
             } else {
-                throw new ClassCastException("Element at index " + i + " cannot be cast to " + clazz.getName());
+                throw new ClassCastException(
+                    "Element at index " +
+                        i +
+                        " cannot be cast to " +
+                        clazz.getName()
+                );
             }
         }
         return result;
@@ -144,7 +153,9 @@ public final class GraalsonArray extends GraalsonStructure implements JsonArray 
     }
 
     public GraalsonArray deepClone() {
-        return new GraalsonArray(GraalsonValue.deepClonePolyglotValue(this.value));
+        return new GraalsonArray(
+            GraalsonValue.deepClonePolyglotValue(this.value)
+        );
     }
 
     @Override
@@ -156,17 +167,16 @@ public final class GraalsonArray extends GraalsonStructure implements JsonArray 
                 break;
             }
             case REMOVE: {
-                JsonValue target = step.pointer.getValue(this);
-                if (target != null) {
-                    target.asJsonArray().remove(step.pointer.lastPathComponentIndex());
+                int idx = step.pointer.lastPathComponentIndex();
+                if (idx >= 0 && idx < this.size()) {
+                    this.remove(idx);
                 }
                 break;
             }
             case REPLACE: {
-                JsonValue target = step.pointer.getValue(this);
-
-                if (target != null) {
-                    target.asJsonArray().add(step.pointer.lastPathComponentIndex(), step.value);
+                int idx = step.pointer.lastPathComponentIndex();
+                if (idx >= 0 && idx < this.size()) {
+                    this.set(idx, step.value);
                 }
                 break;
             }
@@ -189,8 +199,9 @@ public final class GraalsonArray extends GraalsonStructure implements JsonArray 
     @Override
     public boolean contains(Object o) {
         return StreamSupport.stream(
-                Spliterators.spliterator(iterator(), size(), 0), false)
-                .anyMatch(e -> (o == null && e == null) || (o != null && o.equals(e)));
+            Spliterators.spliterator(iterator(), size(), 0),
+            false
+        ).anyMatch(e -> (o == null && e == null) || (o != null && o.equals(e)));
     }
 
     @Override
@@ -226,7 +237,10 @@ public final class GraalsonArray extends GraalsonStructure implements JsonArray 
         int size = size();
         if (a.length < size) {
             @SuppressWarnings("unchecked")
-            T[] newArray = (T[]) Array.newInstance(a.getClass().getComponentType(), size);
+            T[] newArray = (T[]) Array.newInstance(
+                a.getClass().getComponentType(),
+                size
+            );
             a = newArray;
         }
         int i = 0;

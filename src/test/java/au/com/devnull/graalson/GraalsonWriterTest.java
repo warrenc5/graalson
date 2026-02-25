@@ -82,8 +82,8 @@ public class GraalsonWriterTest {
 
     @Test
     public void testToString() throws JSONException {
-        JsonReader reader = Json.createReader(ClassLoader.getSystemResourceAsStream("default.json"));
-        String expected = new Scanner(ClassLoader.getSystemResourceAsStream("default.json")).useDelimiter("\\Z").next();
+        JsonReader reader = Json.createReader(ClassLoader.getSystemResourceAsStream("patch/default.json"));
+        String expected = new Scanner(ClassLoader.getSystemResourceAsStream("patch/default.json")).useDelimiter("\\Z").next();
 
         JsonObject actual = reader.readObject();
 
@@ -97,7 +97,7 @@ public class GraalsonWriterTest {
 
     @Test
     public void testWriterConfig() throws JSONException {
-        JsonReader reader = Json.createReader(ClassLoader.getSystemResourceAsStream("default.json"));
+        JsonReader reader = Json.createReader(ClassLoader.getSystemResourceAsStream("patch/default.json"));
 
         JsonObject actual = reader.readObject();
         GraalsonProvider provider = (GraalsonProvider) GraalsonProvider.provider();

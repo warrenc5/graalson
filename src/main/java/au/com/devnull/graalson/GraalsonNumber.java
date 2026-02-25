@@ -16,8 +16,11 @@ import org.graalvm.polyglot.Value;
  */
 public final class GraalsonNumber extends GraalsonValue implements JsonNumber {
 
-    static void from(JsonNumber v) {
-        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+    static GraalsonNumber from(JsonNumber v) {
+        if (v instanceof GraalsonNumber g) {
+            return g;
+        }
+        return new GraalsonNumber(v.bigDecimalValue());
     }
 
     private BigDecimal ivalue;
@@ -96,6 +99,11 @@ public final class GraalsonNumber extends GraalsonValue implements JsonNumber {
     }
 
     @Override
+    public Number numberValue() {
+        return ivalue;
+    }
+
+    @Override
     public Value getGraalsonValue() {
         return value;
     }
@@ -104,5 +112,4 @@ public final class GraalsonNumber extends GraalsonValue implements JsonNumber {
     public String toString() {
         return ivalue.toPlainString();
     }
-
 }

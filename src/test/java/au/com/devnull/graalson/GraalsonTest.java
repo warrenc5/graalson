@@ -1,5 +1,8 @@
 package au.com.devnull.graalson;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import jakarta.json.Json;
 import jakarta.json.JsonArray;
 import jakarta.json.JsonArrayBuilder;
@@ -26,12 +29,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Scanner;
 import org.json.JSONException;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.skyscreamer.jsonassert.JSONAssert;
-import org.junit.jupiter.api.Assertions;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  *
@@ -41,7 +42,6 @@ public class GraalsonTest {
 
     @Test
     public void testBuilder() throws JSONException {
-
         Map<String, Object> config = new HashMap<>();
         //FIXME
         //config.put("replacer", null);
@@ -67,7 +67,7 @@ public class GraalsonTest {
     public void testReaderWriter() throws URISyntaxException, IOException, JSONException {
         JsonProvider provider = JsonProvider.provider();
         assertTrue(provider instanceof GraalsonProvider);
-        URL test = GraalsonTest.class.getResource("/default.json");
+        URL test = GraalsonTest.class.getResource("/patch/default.json");
         Reader scriptReader = Files.newBufferedReader(Paths.get(test.toURI()));
         JsonReader reader = Json.createReader(scriptReader);
         JsonObject jsonObject = reader.readObject();
@@ -79,7 +79,9 @@ public class GraalsonTest {
         javax.script.Bindings result = JsonObjectBindings.from(jsonObject);
         System.out.println("");
         System.out.println("bindings --->" + result.toString() + "<---");
-        String expected = new Scanner(GraalsonTest.class.getResourceAsStream("/default.json")).useDelimiter("\\Z").next();
+        String expected = new Scanner(GraalsonTest.class.getResourceAsStream("/patch/default.json"))
+            .useDelimiter("\\Z")
+            .next();
         JSONAssert.assertEquals(expected, writer.getBuffer().toString(), true);
     }
 
@@ -88,23 +90,28 @@ public class GraalsonTest {
         Map config = null;
         JsonBuilderFactory factory = Json.createBuilderFactory(config);
 
-        JsonObject jsonObject = factory.createObjectBuilder()
-                .add("firstName", "John")
-                .add("lastName", "Smith")
-                .add("age", 25)
-                .add("address", factory.createObjectBuilder()
-                        .add("streetAddress", "21 2nd Street")
-                        .add("city", "New York")
-                        .add("state", "NY")
-                        .add("postalCode", "10021"))
-                .add("phoneNumber", factory.createArrayBuilder()
-                        .add(factory.createObjectBuilder()
-                                .add("type", "home")
-                                .add("number", "212 555-1234"))
-                        .add(factory.createObjectBuilder()
-                                .add("type", "fax")
-                                .add("number", "646 555-4567")))
-                .build();
+        JsonObject jsonObject = factory
+            .createObjectBuilder()
+            .add("firstName", "John")
+            .add("lastName", "Smith")
+            .add("age", 25)
+            .add(
+                "address",
+                factory
+                    .createObjectBuilder()
+                    .add("streetAddress", "21 2nd Street")
+                    .add("city", "New York")
+                    .add("state", "NY")
+                    .add("postalCode", "10021")
+            )
+            .add(
+                "phoneNumber",
+                factory
+                    .createArrayBuilder()
+                    .add(factory.createObjectBuilder().add("type", "home").add("number", "212 555-1234"))
+                    .add(factory.createObjectBuilder().add("type", "fax").add("number", "646 555-4567"))
+            )
+            .build();
 
         //Writer writer = new OutputStreamWriter(System.out);
         StringWriter writer = new StringWriter();
@@ -116,17 +123,18 @@ public class GraalsonTest {
         System.out.println("bindings --->" + result.toString() + "<---");
         System.out.println("bindings json --->" + result.stringify() + "<---");
 
-        String expected = new Scanner(GraalsonTest.class.getResourceAsStream("/default.json")).useDelimiter("\\Z").next();
+        String expected = new Scanner(GraalsonTest.class.getResourceAsStream("/patch/default.json"))
+            .useDelimiter("\\Z")
+            .next();
         JSONAssert.assertEquals(expected, writer.getBuffer().toString(), true);
     }
 
     @Test
     @Disabled
     public void testMergePatch() throws URISyntaxException, IOException, JSONException {
-
         JsonProvider provider = JsonProvider.provider();
-        URL test = GraalsonTest.class.getResource("/default.json");
-        URL test1 = GraalsonTest.class.getResource("/default.json");
+        URL test = GraalsonTest.class.getResource("patch/default.json");
+        URL test1 = GraalsonTest.class.getResource("patch/default.json");
         Reader scriptReader = Files.newBufferedReader(Paths.get(test.toURI()));
         JsonReader reader = Json.createReader(scriptReader);
         Reader scriptReader1 = Files.newBufferedReader(Paths.get(test1.toURI()));
@@ -147,10 +155,9 @@ public class GraalsonTest {
 
     @Test
     public void testDiff() throws URISyntaxException, IOException, JSONException {
-
         JsonProvider provider = JsonProvider.provider();
-        URL test = GraalsonTest.class.getResource("/default.json");
-        URL test1 = GraalsonTest.class.getResource("/default_1.json");
+        URL test = GraalsonTest.class.getResource("/patch/default.json");
+        URL test1 = GraalsonTest.class.getResource("/patch/default_1.json");
         Reader scriptReader = Files.newBufferedReader(Paths.get(test.toURI()));
         JsonReader reader = Json.createReader(scriptReader);
         Reader scriptReader1 = Files.newBufferedReader(Paths.get(test1.toURI()));
@@ -170,16 +177,21 @@ public class GraalsonTest {
 
     @Test
     public void testDiffApply() throws Exception {
-
         JsonObject original;
 
-        try (InputStream in = GraalsonTest.class.getResourceAsStream("/default.json"); JsonReader reader = Json.createReader(in)) {
+        try (
+            InputStream in = GraalsonTest.class.getResourceAsStream("/patch/default.json");
+            JsonReader reader = Json.createReader(in)
+        ) {
             original = reader.readObject();
         }
 
         JsonArray patchArray;
 
-        try (InputStream in = GraalsonTest.class.getResourceAsStream("/diff.json"); JsonReader reader = Json.createReader(in)) {
+        try (
+            InputStream in = GraalsonTest.class.getResourceAsStream("/patch/patch_diff.json");
+            JsonReader reader = Json.createReader(in)
+        ) {
             patchArray = reader.readArray();
         }
 
@@ -189,7 +201,10 @@ public class GraalsonTest {
 
         JsonObject expected;
 
-        try (InputStream in = GraalsonTest.class.getResourceAsStream("/default_1.json"); JsonReader reader = Json.createReader(in)) {
+        try (
+            InputStream in = GraalsonTest.class.getResourceAsStream("/patch/default_1.json");
+            JsonReader reader = Json.createReader(in)
+        ) {
             expected = reader.readObject();
         }
 

@@ -1,11 +1,7 @@
 package au.com.devnull.graalson;
 
-import static au.com.devnull.graalson.GraalsonValue.toValue;
 import static au.com.devnull.graalson.GraalsonStructure.valueFor;
-import jakarta.json.JsonArrayBuilder;
-import jakarta.json.JsonObject;
-import jakarta.json.JsonObjectBuilder;
-import jakarta.json.JsonValue;
+import static au.com.devnull.graalson.GraalsonValue.toValue;
 import static jakarta.json.JsonValue.ValueType.ARRAY;
 import static jakarta.json.JsonValue.ValueType.FALSE;
 import static jakarta.json.JsonValue.ValueType.NULL;
@@ -13,6 +9,11 @@ import static jakarta.json.JsonValue.ValueType.NUMBER;
 import static jakarta.json.JsonValue.ValueType.OBJECT;
 import static jakarta.json.JsonValue.ValueType.STRING;
 import static jakarta.json.JsonValue.ValueType.TRUE;
+
+import jakarta.json.JsonArrayBuilder;
+import jakarta.json.JsonObject;
+import jakarta.json.JsonObjectBuilder;
+import jakarta.json.JsonValue;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.Map;
@@ -32,7 +33,13 @@ public class GraalsonObjectBuilder implements JsonObjectBuilder {
 
     GraalsonObjectBuilder(Map<String, ?> map) {
         this();
-        map.forEach((k, v) -> value.putMember(k, v));
+        map.forEach((k, v) -> {
+            if (v instanceof JsonValue jv) {
+                add(k, jv);
+            } else {
+                value.putMember(k, v);
+            }
+        });
     }
 
     GraalsonObjectBuilder(JsonObject obj) {
@@ -48,12 +55,21 @@ public class GraalsonObjectBuilder implements JsonObjectBuilder {
             case OBJECT:
                 this.value.putMember(name, toValue(value));
                 break;
-            case NULL:
-            case FALSE:
-            case TRUE:
-            case NUMBER:
             case STRING:
-                this.value.putMember(name, value);
+                this.value.putMember(name, ((jakarta.json.JsonString) value).getString());
+                break;
+            case NUMBER:
+                this.value.putMember(name, ((jakarta.json.JsonNumber) value).numberValue());
+                break;
+            case TRUE:
+                this.value.putMember(name, true);
+                break;
+            case FALSE:
+                this.value.putMember(name, false);
+                break;
+            case NULL:
+                this.value.putMember(name, (Object) null);
+                break;
         }
         return this;
     }
@@ -102,7 +118,7 @@ public class GraalsonObjectBuilder implements JsonObjectBuilder {
 
     @Override
     public JsonObjectBuilder addNull(String name) {
-        this.value.putMember(name, value);
+        this.value.putMember(name, (Object) null);
         return this;
     }
 
