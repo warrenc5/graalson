@@ -1,13 +1,5 @@
 [
   {
-    "op": "add",
-    "path": "/phoneNumber/2",
-    "value": {
-      "type": "mobile",
-      "number": "+61406863323"
-    }
-  },
-  {
     "op": "remove",
     "path": "/age"
   },
@@ -19,6 +11,14 @@
       "city": "Nevernever Land",
       "state": "FI",
       "postalCode": "1000"
+    }
+  },
+  {
+    "op": "add",
+    "path": "/phoneNumber/2",
+    "value": {
+      "type": "mobile",
+      "number": "+61406863323"
     }
   }
 ]
