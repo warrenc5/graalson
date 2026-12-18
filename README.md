@@ -15,6 +15,17 @@ Common pattern to access JSON capabilities directly on graal vm.
         JsonWriter jwriter = Json.createWriter(writer);
         jwriter.write(jsonObject);
 
+## Features
+
+- javax.json / jakarta.json API (`JsonProvider`, `JsonReader`, `JsonWriter`, ...)
+  implemented on the GraalVM polyglot Context with the graaljs engine.
+- Thread safe: each thread enters its own polyglot Context - a GraalVM Context
+  cannot be concurrently entered by multiple threads.
+- Lenient parsing: input that is not strict JSON (comments, the legacy
+  `config = { }` wrapper) falls back to a JS `eval`, so JS object literals
+  parse too.
+- `GraalsonValue` adds patch, apply, diff and merge operations on JSON values.
+
 Load from json resource
 
         {
@@ -30,7 +41,7 @@ Load from json resource
                  { "type": "fax", "number": "646 555-4567" }
              ]
         }
-  
+
 Or build from objects
 
          JsonBuilderFactory factory = Json.createBuilderFactory(config);
@@ -51,18 +62,31 @@ Or build from objects
                      .add("type", "fax")
                      .add("number", "646 555-4567")))
              .build();
-             
-Add dependency
-            
+
+## Add dependency
+
 ```
         <dependency>
             <groupId>mobi.mofokom</groupId>
             <artifactId>graalson</artifactId>
-            <version>1.0.5</version>
+            <version>1.0.8-SNAPSHOT</version>
         </dependency>
 ```
 
-Library is used by Graalson-trax transformer 
+or with jbang
+
+```
+        //DEPS mobi.mofokom:graalson:1.0.8-SNAPSHOT
+```
+
+## Build
+
+Requires the GraalVM polyglot dependencies (`graal.version` property in the
+pom, currently 25) - build and test with a matching JDK.
+
+        mvn install
+
+Library is used by Graalson-trax transformer
 
 https://www.github.com/warrenc5/graalson-trax
 
@@ -70,6 +94,6 @@ https://www.github.com/warrenc5/graalson-trax
         <dependency>
             <groupId>mobi.mofokom</groupId>
             <artifactId>graalson-trax</artifactId>
-            <version>1.0.3</version>
+            <version>1.0.5-SNAPSHOT</version>
         </dependency>
 ```

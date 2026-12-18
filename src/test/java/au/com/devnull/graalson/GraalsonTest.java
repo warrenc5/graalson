@@ -1,5 +1,6 @@
 package au.com.devnull.graalson;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -61,6 +62,19 @@ public class GraalsonTest {
         jwriter.write(jsonObject);
         String expected = "[hello, world, {name=earth}]";
         JSONAssert.assertEquals(expected, writer.getBuffer().toString(), true);
+    }
+
+    @Test
+    public void testComments() {
+        // not strict JSON - the eval fallback copes with comments
+        String js = "{ // line comment\n"
+                + "  \"showOutput\": true, /* block comment */\n"
+                + "  \"timeout\": 280\n"
+                + "}";
+        JsonReader reader = Json.createReader(new java.io.StringReader(js));
+        JsonObject jsonObject = reader.readObject();
+        assertTrue(jsonObject.getBoolean("showOutput"));
+        assertEquals(280, jsonObject.getInt("timeout"));
     }
 
     @Test

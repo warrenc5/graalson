@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 import org.graalvm.polyglot.Context;
+import org.graalvm.polyglot.PolyglotException;
 import org.graalvm.polyglot.Value;
 
 /**
@@ -221,10 +222,19 @@ public abstract sealed class GraalsonValue
         GraalsonProvider.getPolyglotContext()
             .getBindings("js")
             .putMember("__json_input__", value);
-        return GraalsonProvider.getPolyglotContext().eval(
-            "js",
-            "value= JSON.parse(__json_input__)"
-        );
+        try {
+            return GraalsonProvider.getPolyglotContext().eval(
+                "js",
+                "value= JSON.parse(__json_input__)"
+            );
+        } catch (PolyglotException ex) {
+            // not strict JSON - fall back to JS eval so comments and the
+            // legacy "config = { }" wrapper parse
+            return GraalsonProvider.getPolyglotContext().eval(
+                "js",
+                "value= eval('(' + __json_input__ + ')')"
+            );
+        }
     }
 
     static String jsonStringify(Value context) {

@@ -113,7 +113,10 @@
 
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
+        <graal.version>25.6.5.1</graal.version>
+        <!--
         <graal.version>25.0.1</graal.version>
+        -->
     </properties>
 
 </project>

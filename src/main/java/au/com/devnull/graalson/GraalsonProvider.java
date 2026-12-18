@@ -49,6 +49,9 @@ public class GraalsonProvider extends JsonProvider implements JsonReaderFactory,
 
     private static Context polyglotContext = null;
 
+    /** per-thread engines - a GraalVM Context cannot be concurrently entered by multiple threads */
+    private static final ThreadLocal<Context> threadContext = ThreadLocal.withInitial(GraalsonProvider::defaultPolyglotContext);
+
     private static JsonProvider instance = null;
 
     private static Map<String, ? super Object> config = new HashMap<>();
@@ -206,7 +209,7 @@ public class GraalsonProvider extends JsonProvider implements JsonReaderFactory,
             return polyglotContext;
         }
 
-        return polyglotContext = defaultPolyglotContext();
+        return threadContext.get();
     }
 
     public JsonValue createValue(Object obj) {
